@@ -1,6 +1,6 @@
 /**
  * this is the main configuration file of your bit workspace.
- * for full documentation, please see: https://bit.dev/docs/workspace/workspace-configuration
+ * for full documentation, please see: https://bit.dev/reference/workspace/workspace-json
  **/{
   "$schema": "https://static.bit.dev/teambit/schemas/schema.json",
   /**
@@ -10,11 +10,11 @@
     /**
      * the name of the component workspace. used for development purposes.
      **/
-    "name": "my-hello-world",
+    "name": "test-ws",
     /**
      * set the icon to be shown on the Bit server.
      **/
-    "icon": "https://static.bit.dev/bit-logo.svg",
+    "icon": "https://static.bit.dev/brands/bit-logo-min.png",
     /**
      * default directory to place a component during `bit import` and `bit create`.
      * the following placeholders are available:
@@ -32,55 +32,59 @@
     "resolveEnvsFromRoots": true
   },
   /**
+  * Enable generator templates by uncommenting the desired environments below.
+  * These generators scaffold components for Node, React, Vue, and Angular.
+  * After uncommenting, run `bit install` to make them available in your workspace.
+  * Explore more dev environments at: https://bit.dev/docs/getting-started/composing/dev-environments
+  **/
+  "teambit.generator/generator": {
+    "envs": [
+      "bitdev.react/react-env",
+      "bitdev.node/node-env"
+    ]
+  },
+  /**
    * main configuration for component dependency resolution.
    **/
   "teambit.dependencies/dependency-resolver": {
-    "packageManager": "teambit.dependencies/pnpm",
+    /**
+     * Configure which dependencies are allowed to run install scripts.
+     * By default, no dependencies can run scripts. Set to true to allow, false to explicitly disallow.
+     * Example: { "esbuild": true, "core-js": false }
+     * See also: dangerouslyAllowAllScripts to allow all scripts (not recommended).
+     * This is a security-sensitive setting: enabling scripts may allow arbitrary code execution during install.
+     **/
+    "allowScripts": {},
+    "rootComponents": true,
     "policy": {
       "dependencies": {
-        "@teambit/defender.eslint-linter": "1.0.7",
-        "@teambit/defender.jest-tester": "1.0.2",
-        "@teambit/defender.prettier-formatter": "1.0.2",
-        "@teambit/dependencies.modules.packages-excluder": "1.0.0",
-        "@teambit/envs.docs.env-overview-template": "0.0.2",
-        "@teambit/eslint-config-bit-react": "~0.0.367",
-        "@teambit/mdx.ui.mdx-scope-context": "0.0.496",
-        "@teambit/node.node": "1.0.6",
-        "@teambit/preview.react-preview": "1.0.2",
-        "@teambit/react.apps.react-app-types": "1.0.2",
-        "@teambit/react.mounter": "1.0.1",
-        "@teambit/react.react-env": "1.0.6",
-        "@teambit/typescript.typescript-compiler": "2.0.6",
-        "@typescript-eslint/eslint-plugin": "4.29.3",
-        "eslint-import-resolver-node": "0.3.6",
-        "eslint-plugin-import": "2.22.1",
-        "eslint-plugin-jest": "24.4.0",
-        "eslint-plugin-jsx-a11y": "6.4.1",
-        "eslint-plugin-mdx": "1.15.0",
-        "eslint-plugin-react": "7.25.1"
+        "@acme/acme.testing.mock-provider": "^3.0.19",
+        "@acme/design.acme-theme": "^4.0.20",
+        "@acme/design.content.card": "^3.0.20",
+        "@apollo/server": "^5.4.0",
+        "@apollo/subgraph": "~2.14.4",
+        "@bitdesign/sparks.content.logo": "^2.0.0",
+        "@bitdesign/sparks.layout.flex": "^2.0.0",
+        "@bitdesign/sparks.layout.header": "^2.0.0",
+        "@bitdesign/sparks.navigation.link": "^2.0.0",
+        "@bitdesign/sparks.typography.heading": "^0.0.4",
+        "@bitdesign/sparks.typography.text": "^0.0.4",
+        "@bitdev/node.node-env": "^6.0.29",
+        "@bitdev/node.node-server": "^3.0.24",
+        "@bitdev/platforms.platform": "^3.0.23",
+        "@bitdev/react.app-types.vite-react": "^3.0.17",
+        "@bitdev/react.react-env": "^6.0.36",
+        "classnames": "^2.3.2"
       },
-      "peerDependencies": {}
+      "peerDependencies": {
+        "graphql-tag": "^2.12.6"
+      }
     },
-    "linkCoreAspects": true,
-    "rootComponents": true
+    "packageManager": "teambit.dependencies/pnpm",
+    "linkCoreAspects": true
   },
-  /**
-   * workspace variants allow to set different subsets of configuration for components in your
-   * workspace. this is extremely useful for upgrading, aligning and building components with a new
-   * set of dependencies. a rule can be a directory or a component-id/namespace, in which case,
-   * wrap the rule with curly brackets (e.g. `"{ui/*}": {}`)
-   * see https://bit.dev/docs/workspace/variants for more info.
-   **/
-  "teambit.workspace/variants": {
-    /**
-     * "*" is a special rule which applied on all components in the workspace.
-     **/
-    "*": {
-      /**
-       * uncomment to apply the chosen environment on all components.
-       **/
-      // "teambit.react/react": { }
-    }
+  "teambit.workspace/workspace-config-files": {
+    "enableWorkspaceConfigWrite": true
   },
-  "org.scope-name/hello-world-app": {}
+  "org.scope-name/test-ws": {}
 }
