@@ -1,6 +1,15 @@
+# ignored files and directories will (also) be excluded from your components.
+
 # Bit
 .bit
 public
+
+# Bit files - generated during bit ws-config write command
+tsconfig.json
+.eslintrc.json 
+.prettierrc.cjs
+# allow tsconfig from the env's config dir to be tracked
+!**/config/tsconfig.json
 
 # Logs
 logs
@@ -74,7 +83,8 @@ typings/
 
 # dotenv environment variables file
 .env
-.env.test
+.env.local
+.env.*.local
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -104,4 +114,11 @@ dist
 # TernJS port file
 .tern-port
 
+# IDE history
 .history
+
+# IDE
+.idea
+
+.DS_Store
+

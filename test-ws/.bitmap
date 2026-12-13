@@ -3,123 +3,189 @@
 /**
  * The Bitmap file is an auto generated file used by Bit to track all your Bit components. It maps the component to a folder in your file system.
  * This file should be committed to VCS(version control).
- * Components are listed using their component ID (https://bit.dev/docs/components/component-id).
+ * Components are listed using their component ID (https://bit.dev/reference/components/component-id).
  * If you want to delete components you can use the "bit remove <component-id>" command.
- * See the docs (https://bit.dev/docs/components/removing-components) for more information, or use "bit remove --help".
+ * See the docs (https://bit.dev/reference/components/removing-components) for more information, or use "bit remove --help".
  */
 
 {
-    "get-hello-world": {
+    "entities/announcement": {
+        "name": "entities/announcement",
         "scope": "",
         "version": "",
         "defaultScope": "org.scope-name",
         "mainFile": "index.ts",
-        "rootDir": "scope-name/get-hello-world",
+        "rootDir": "scope-name/entities/announcement",
         "config": {
-            "teambit.node/node@1.0.6": {},
+            "bitdev.node/node-env@6.0.29": {},
             "teambit.envs/envs": {
-                "env": "teambit.node/node"
+                "env": "bitdev.node/node-env"
             },
             "teambit.dependencies/dependency-resolver": {},
+            "teambit.component/dev-files": {},
+            "teambit.preview/preview": {},
             "teambit.compositions/compositions": {},
             "teambit.docs/docs": {},
-            "teambit.preview/preview": {},
-            "teambit.component/dev-files": {},
             "teambit.pipelines/builder": {},
+            "teambit.semantics/schema": {},
             "teambit.component/forking": {
                 "forkedFrom": {
-                    "scope": "learnbit.hello-world",
-                    "name": "get-hello-world",
-                    "version": "0.0.15"
+                    "scope": "acme.corporate",
+                    "name": "entities/announcement",
+                    "version": "3.0.19"
                 }
             }
         }
     },
-    "hello-world-app": {
+    "hooks/use-announcements": {
+        "name": "hooks/use-announcements",
         "scope": "",
         "version": "",
         "defaultScope": "org.scope-name",
         "mainFile": "index.ts",
-        "rootDir": "scope-name/hello-world-app",
+        "rootDir": "scope-name/hooks/use-announcements",
         "config": {
-            "teambit.dependencies/dependency-resolver": {
-                "policy": {
-                    "dependencies": {
-                        "@teambit/react.apps.react-app-types": "1.0.2"
-                    }
-                }
-            },
+            "bitdev.react/react-env@6.0.36": {},
             "teambit.envs/envs": {
-                "env": "org.scope-name/my-react-env"
-            },
-            "teambit.harmony/application": {},
-            "teambit.compositions/compositions": {},
-            "teambit.docs/docs": {},
-            "teambit.preview/preview": {},
-            "teambit.component/dev-files": {},
-            "teambit.pipelines/builder": {},
-            "teambit.component/forking": {
-                "forkedFrom": {
-                    "scope": "learnbit.hello-world",
-                    "name": "hello-world-app",
-                    "version": "0.0.22"
-                }
-            },
-            "org.scope-name/my-react-env": {}
-        }
-    },
-    "my-react-env": {
-        "scope": "",
-        "version": "",
-        "defaultScope": "org.scope-name",
-        "mainFile": "index.ts",
-        "rootDir": "scope-name/my-react-env",
-        "config": {
-            "teambit.envs/envs": {
-                "env": "teambit.envs/env"
+                "env": "bitdev.react/react-env"
             },
             "teambit.dependencies/dependency-resolver": {
                 "policy": {}
             },
+            "teambit.component/dev-files": {},
+            "teambit.preview/preview": {},
             "teambit.compositions/compositions": {},
             "teambit.docs/docs": {},
-            "teambit.preview/preview": {},
-            "teambit.component/dev-files": {},
             "teambit.pipelines/builder": {},
+            "teambit.semantics/schema": {},
             "teambit.component/forking": {
                 "forkedFrom": {
-                    "scope": "teambit.react",
-                    "name": "react-env-extension",
-                    "version": "1.0.7"
+                    "scope": "acme.corporate",
+                    "name": "hooks/use-announcements",
+                    "version": "3.0.20"
                 }
             }
         }
     },
-    "ui/hello-world": {
+    "test-ws": {
+        "name": "test-ws",
         "scope": "",
         "version": "",
         "defaultScope": "org.scope-name",
         "mainFile": "index.ts",
-        "rootDir": "scope-name/ui/hello-world",
+        "rootDir": "scope-name/test-ws",
         "config": {
-            "teambit.envs/envs": {
-                "env": "org.scope-name/my-react-env"
+            "teambit.dependencies/dependency-resolver": {
+                "policy": {}
             },
-            "teambit.dependencies/dependency-resolver": {},
+            "teambit.envs/envs": {
+                "env": "bitdev.node/node-env"
+            },
+            "bitdev.node/node-env@6.0.29": {},
+            "teambit.component/dev-files": {},
+            "teambit.harmony/application": {},
+            "teambit.preview/preview": {},
             "teambit.compositions/compositions": {},
             "teambit.docs/docs": {},
-            "teambit.preview/preview": {},
-            "teambit.component/dev-files": {},
             "teambit.pipelines/builder": {},
+            "teambit.semantics/schema": {},
             "teambit.component/forking": {
                 "forkedFrom": {
-                    "scope": "learnbit.hello-world",
-                    "name": "ui/hello-world",
-                    "version": "0.0.19"
+                    "scope": "acme.corporate",
+                    "name": "acme-corporate",
+                    "version": "3.0.19"
                 }
-            },
-            "org.scope-name/my-react-env": {}
+            }
         }
     },
-    "$schema-version": "16.0.0"
+    "test-ws-service": {
+        "name": "test-ws-service",
+        "scope": "",
+        "version": "",
+        "defaultScope": "org.scope-name",
+        "mainFile": "index.ts",
+        "rootDir": "scope-name/test-ws-service",
+        "config": {
+            "bitdev.node/node-env@6.0.29": {},
+            "teambit.envs/envs": {
+                "env": "bitdev.node/node-env"
+            },
+            "teambit.dependencies/dependency-resolver": {},
+            "teambit.component/dev-files": {},
+            "teambit.harmony/application": {},
+            "teambit.preview/preview": {},
+            "teambit.compositions/compositions": {},
+            "teambit.docs/docs": {},
+            "teambit.pipelines/builder": {},
+            "teambit.semantics/schema": {},
+            "teambit.component/forking": {
+                "forkedFrom": {
+                    "scope": "acme.corporate",
+                    "name": "corporate-service",
+                    "version": "3.0.18"
+                }
+            }
+        }
+    },
+    "test-ws-web": {
+        "name": "test-ws-web",
+        "scope": "",
+        "version": "",
+        "defaultScope": "org.scope-name",
+        "mainFile": "index.ts",
+        "rootDir": "scope-name/test-ws-web",
+        "config": {
+            "bitdev.react/react-env@6.0.36": {},
+            "teambit.envs/envs": {
+                "env": "bitdev.react/react-env"
+            },
+            "teambit.dependencies/dependency-resolver": {
+                "policy": {}
+            },
+            "teambit.component/dev-files": {},
+            "teambit.harmony/application": {},
+            "teambit.preview/preview": {},
+            "teambit.compositions/compositions": {},
+            "teambit.docs/docs": {},
+            "teambit.pipelines/builder": {},
+            "teambit.semantics/schema": {},
+            "teambit.component/forking": {
+                "forkedFrom": {
+                    "scope": "acme.corporate",
+                    "name": "corporate-website",
+                    "version": "3.0.19"
+                }
+            }
+        }
+    },
+    "ui/announcements": {
+        "name": "ui/announcements",
+        "scope": "",
+        "version": "",
+        "defaultScope": "org.scope-name",
+        "mainFile": "index.ts",
+        "rootDir": "scope-name/ui/announcements",
+        "config": {
+            "bitdev.react/react-env@6.0.36": {},
+            "teambit.envs/envs": {
+                "env": "bitdev.react/react-env"
+            },
+            "teambit.dependencies/dependency-resolver": {},
+            "teambit.component/dev-files": {},
+            "teambit.preview/preview": {},
+            "teambit.compositions/compositions": {},
+            "teambit.docs/docs": {},
+            "teambit.pipelines/builder": {},
+            "teambit.harmony/application": {},
+            "teambit.semantics/schema": {},
+            "teambit.component/forking": {
+                "forkedFrom": {
+                    "scope": "acme.corporate",
+                    "name": "ui/announcements",
+                    "version": "3.0.20"
+                }
+            }
+        }
+    },
+    "$schema-version": "17.0.0"
 }
