@@ -1,6 +1,6 @@
 #!/bin/bash
 
-bit status --strict
+bit status --strict || exit 1
 
 # Check if --skip-ci is passed as an argument
 if [[ " $@ " == *"--skip-build"* ]]; then

@@ -1,8 +1,8 @@
 ARG NODE_VERSION=22.14-alpine
 FROM node:${NODE_VERSION}
 
-# Install bash and git
-RUN apk add --no-cache bash git
+# Install bash, git, curl, and jq
+RUN apk add --no-cache bash git curl jq
 
 # Set the SHELL environment variable to bash
 ENV SHELL=/bin/bash
@@ -76,4 +76,4 @@ USER bituser
 
 # Initialize and start the barescope server
 RUN bit init --bare
-CMD bit start
+CMD ["bit", "start"]

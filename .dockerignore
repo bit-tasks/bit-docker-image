@@ -1,0 +1,11 @@
+.git
+.github
+.devcontainer
+.vscode
+pics
+test-ws
+last_activity.txt
+README.md
+LICENSE
+*.md
+.DS_Store
