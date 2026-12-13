@@ -1,0 +1,86 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  lint-scripts:
+    name: Lint scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check bash syntax of all scripts
+        run: |
+          for f in scripts/*; do
+            echo "Checking $f"
+            bash -n "$f"
+          done
+
+      - name: Verify defaultScope extraction on test-ws
+        run: |
+          scope=$(sed -n 's/.*"defaultScope"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' test-ws/workspace.jsonc | head -n 1)
+          echo "Extracted defaultScope: $scope"
+          test "$scope" = "org.scope-name"
+
+  build-and-smoke-test:
+    name: Build & test (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: standard
+            file: Dockerfile
+            run_workspace_test: true
+          - name: alpine
+            file: Dockerfile.alpine
+            run_workspace_test: false
+          - name: server
+            file: Dockerfile.server
+            run_workspace_test: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image (no push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          load: true
+          push: false
+          tags: bit-pr-test:${{ matrix.name }}
+
+      - name: Smoke test tools & script compatibility
+        run: |
+          docker run --rm -v "$PWD/test-ws/workspace.jsonc:/tmp/workspace.jsonc:ro" bit-pr-test:${{ matrix.name }} bash -c '
+            set -euo pipefail
+            bit -v
+            jq --version
+            curl --version | head -n 1
+            git --version
+            scope=$(sed -n '\''s/.*"defaultScope"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'\'' /tmp/workspace.jsonc | head -n 1)
+            echo "Extracted defaultScope: $scope"
+            test "$scope" = "org.scope-name"
+          '
+
+      - name: Integration test with test-ws
+        if: ${{ matrix.run_workspace_test }}
+        run: |
+          docker run --rm -v "$PWD/test-ws:/src/test-ws:ro" bit-pr-test:${{ matrix.name }} bash -c '
+            set -euo pipefail
+            cp -a /src/test-ws /home/bituser/workspace/test-ws
+            cd /home/bituser/workspace
+            (cd test-ws && bit install)
+            (cd test-ws && bit start --no-browser >/tmp/bit-start.log 2>&1 &)
+            checkserver http://localhost:3000 180 3
+            barescope org.scope-name test-ws
+          '

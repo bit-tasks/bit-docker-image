@@ -31,7 +31,7 @@ if [[ ! -z "$engine_version" && ! -z "$engine_strict" ]]; then
 fi
 
 # Extract the defaultScope value from workspace.jsonc
-defaultScope=$(grep -oP '"defaultScope": "\K[^"]+' workspace.jsonc)
+defaultScope=$(sed -n 's/.*"defaultScope"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' workspace.jsonc | head -n 1)
 
 # Split the defaultScope value into ORG and SCOPE using '.' as a delimiter
 ORG=$(echo $defaultScope | cut -d'.' -f1)
