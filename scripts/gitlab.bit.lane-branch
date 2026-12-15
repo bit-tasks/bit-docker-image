@@ -58,9 +58,9 @@ if [ -z "$branchName" ]; then
 fi
 
 # Bit commands
-bit import -x
-bit lane import "${laneName}"
-bit init --reset-lane-new
+bit import -x || exit 1
+bit lane import "${laneName}" || exit 1
+bit init --reset-lane-new || exit 1
 
 # Set git configuration
 git config --global --add safe.directory "${CI_PROJECT_DIR}"
@@ -71,5 +71,5 @@ git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${CI_PROJEC
 # Git operations
 git checkout -b "${branchName}"
 git add .
-git commit -m "Committing the latest updates from lane: ${laneName} to the Git branch (automated) [skip-ci]"
-git push origin "${branchName}" -f
+git commit -m "Committing the latest updates from lane: ${laneName} to the Git branch (automated) [skip ci]"
+git push origin "${branchName}" -f || exit 1

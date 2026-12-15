@@ -12,17 +12,23 @@ if [[ -z "$BIT_CONFIG_USER_TOKEN" ]]; then
     export BIT_CONFIG_USER_TOKEN
 fi
 
-if [[ -z "${{ github.event.pull_request.number }}" ]]; then
+# Read the pull request number from the GitHub event payload
+PR_NUMBER=""
+if [[ -n "$GITHUB_EVENT_PATH" && -f "$GITHUB_EVENT_PATH" ]]; then
+    PR_NUMBER=$(jq -r '.pull_request.number // empty' "$GITHUB_EVENT_PATH")
+fi
+
+if [[ -z "$PR_NUMBER" ]]; then
     echo "Error: Ensure this task is triggered by a GitHub pull request"
     exit 1
 fi
 
-laneName="pr-${{ github.event.pull_request.number }}"
+laneName="pr-${PR_NUMBER}"
 
 if [[ "$@" == *"--archive"* ]]; then
     curl -X POST "https://api.v2.bit.cloud/graphql" \
          -H "Content-Type: application/json" \
-         -H "Authorization: Bearer $BIT_TOKEN" \
+         -H "Authorization: Bearer ${BIT_TOKEN:-$BIT_CONFIG_USER_TOKEN}" \
          -d '{"query": "mutation DELETE_LANE($id: String!) { deleteLane(id: $id) }", "variables": {"id": "'"${ORG}.${SCOPE}/${laneName}"'"}}'
 else
     bit lane remove "${ORG}.${SCOPE}/${laneName}" --remote --silent --force &> /dev/null || echo "Warning: Failed to remove the lane."

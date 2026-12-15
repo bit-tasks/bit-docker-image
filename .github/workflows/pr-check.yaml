@@ -26,6 +26,9 @@ jobs:
           echo "Extracted defaultScope: $scope"
           test "$scope" = "org.scope-name"
 
+      - name: Test script behaviour with stubbed bit/git/curl
+        run: bash tests/scripts.test.sh "$PWD"
+
   build-and-smoke-test:
     name: Build & test (${{ matrix.name }})
     runs-on: ubuntu-latest

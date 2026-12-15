@@ -18,6 +18,13 @@ fi
 # Disable git terminal prompt to prevent the script from getting stuck waiting for input
 export GIT_TERMINAL_PROMPT=0
 
+# Helper function to check if a value exists in an array.
+contains() {
+  local e
+  for e in "${@:2}"; do [[ "$e" == "$1" ]] && return 0; done
+  return 1
+}
+
 # Check if both variables are set
 if [ -z "$GIT_USER_NAME" ] || [ -z "$GIT_USER_EMAIL" ]; then
     echo "Error: Both GIT_USER_NAME and GIT_USER_EMAIL must be set in repository variables."
@@ -51,22 +58,25 @@ echo "Version Update Policy: ${versionUpdatePolicy:-"not provided"}"
 IFS=',' read -ra allowArray <<< "$allow"
 
 if contains "all" "${allowArray[@]}" || contains "workspace-components" "${allowArray[@]}"; then
-    bit checkout head --all "${componentPatterns}"
     echo "Updating workspace-components"
+    checkoutArgs=(checkout head --all)
+    [[ -n "$componentPatterns" ]] && checkoutArgs+=("$componentPatterns")
+    bit "${checkoutArgs[@]}" || exit 1
 fi
 
 if contains "all" "${allowArray[@]}" || contains "envs" "${allowArray[@]}"; then
-    bit envs update "${envPatterns}"
     echo "Updating env-components"
+    envsArgs=(envs update)
+    [[ -n "$envPatterns" ]] && envsArgs+=("$envPatterns")
+    bit "${envsArgs[@]}" || exit 1
 fi
 
 if contains "all" "${allowArray[@]}" || contains "external-dependencies" "${allowArray[@]}"; then
-    semverOption=""
-    if [[ -n "$versionUpdatePolicy" ]]; then
-        semverOption="--${versionUpdatePolicy}"
-    fi
-    bit update -y ${semverOption} "${packagePatterns}"
     echo "Updating external dependencies"
+    updateArgs=(update -y)
+    [[ -n "$versionUpdatePolicy" ]] && updateArgs+=("--${versionUpdatePolicy}")
+    [[ -n "$packagePatterns" ]] && updateArgs+=("$packagePatterns")
+    bit "${updateArgs[@]}" || exit 1
 fi
 
 # Check git status
@@ -76,33 +86,32 @@ statusOutput=$(git status --porcelain)
 if [ -n "$statusOutput" ]; then
     echo "Found modified components or dependencies"
    
-    git checkout -b "$branchName"
+    git checkout -b "$branchName" || exit 1
     git add .
-    git commit -m "$commitMessage"
+    git commit -m "$commitMessage" || exit 1
 
-    # Push changes to the new branch
-    git push origin "$branchName"
+    # Push changes to the update branch (force, as it is recreated on every run)
+    git push origin "$branchName" --force || exit 1
 
     # Create a pull request using Bitbucket API
     accessToken="$BITBUCKET_ACCESS_TOKEN" # Ensure this is set in your Bitbucket pipeline variables
     workspace="$BITBUCKET_WORKSPACE"
     repoSlug="$BITBUCKET_REPO_SLUG"
 
+    # If a pull request is already open for this branch, the force-push above updated it
+    existingPRLink=$(curl -s --get -H "Authorization: Bearer $accessToken" \
+        --data-urlencode "q=source.branch.name=\"$branchName\" AND destination.branch.name=\"$branch\" AND state=\"OPEN\"" \
+        "https://api.bitbucket.org/2.0/repositories/$workspace/$repoSlug/pullrequests" \
+        | jq -r '.values[0].links.html.href // empty')
+    if [ -n "$existingPRLink" ]; then
+        echo "Pull request already open, updated it: $existingPRLink"
+        exit 0
+    fi
+
+    prPayload=$(jq -n --arg title "$prTitle" --arg source "$branchName" --arg destination "$branch" --arg description "$prBody" \
+        '{title: $title, source: {branch: {name: $source}}, destination: {branch: {name: $destination}}, description: $description}')
     createPRResponse=$(curl -s -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $accessToken" \
-        -d "{
-            \"title\": \"$prTitle\",
-            \"source\": {
-                \"branch\": {
-                    \"name\": \"$branchName\"
-                }
-            },
-            \"destination\": {
-                \"branch\": {
-                    \"name\": \"$branch\"
-                }
-            },
-            \"description\": \"$prBody\"
-        }" \
+        -d "$prPayload" \
         "https://api.bitbucket.org/2.0/repositories/$workspace/$repoSlug/pullrequests")
 
     prLink=$(echo "$createPRResponse" | jq -r '.links.html.href')

@@ -98,22 +98,25 @@ echo "Version Update Policy: ${versionUpdatePolicy:-"not provided"}"
 IFS=',' read -ra allowArray <<< "$allow"
 
 if contains "all" "${allowArray[@]}" || contains "workspace-components" "${allowArray[@]}"; then
-    bit checkout head --all "${componentPatterns}"
     echo "Updating workspace-components"
+    checkoutArgs=(checkout head --all)
+    [[ -n "$componentPatterns" ]] && checkoutArgs+=("$componentPatterns")
+    bit "${checkoutArgs[@]}" || exit 1
 fi
 
 if contains "all" "${allowArray[@]}" || contains "envs" "${allowArray[@]}"; then
-    bit envs update "${envPatterns}"
     echo "Updating env-components"
+    envsArgs=(envs update)
+    [[ -n "$envPatterns" ]] && envsArgs+=("$envPatterns")
+    bit "${envsArgs[@]}" || exit 1
 fi
 
 if contains "all" "${allowArray[@]}" || contains "external-dependencies" "${allowArray[@]}"; then
-    semverOption=""
-    if [[ -n "$versionUpdatePolicy" ]]; then
-        semverOption="--${versionUpdatePolicy}"
-    fi
-    bit update -y ${semverOption} "${packagePatterns}"
     echo "Updating external dependencies"
+    updateArgs=(update -y)
+    [[ -n "$versionUpdatePolicy" ]] && updateArgs+=("--${versionUpdatePolicy}")
+    [[ -n "$packagePatterns" ]] && updateArgs+=("$packagePatterns")
+    bit "${updateArgs[@]}" || exit 1
 fi
 
 # Check git status
@@ -126,23 +129,30 @@ if [ -n "$statusOutput" ]; then
     git config --global user.name "${GIT_USER_NAME}"
     git config --global user.email "${GIT_USER_EMAIL}"
    
-    git checkout -b "${branchName}"
+    git checkout -b "${branchName}" || exit 1
     git add .
-    git commit -m "${commitMessage}"
+    git commit -m "${commitMessage}" || exit 1
 
     REPO_URL="https://${GITHUB_ACTOR}:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-    git push "${REPO_URL}" "${branchName}" --force
+    git push "${REPO_URL}" "${branchName}" --force || exit 1
+
+    # If a pull request is already open for this branch, the force-push above updated it
+    EXISTING_PR_URL=$(curl --silent \
+                        --header "Authorization: token ${GITHUB_TOKEN}" \
+                        "https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY%%/*}:${branchName}&base=${branch}" \
+                        | jq -r 'if type == "array" and length > 0 then .[0].html_url else empty end')
+    if [[ -n "$EXISTING_PR_URL" ]]; then
+        echo "Pull request already open, updated it: $EXISTING_PR_URL"
+        exit 0
+    fi
 
     # Create a pull request using GitHub API with curl
-    PR_RESPONSE=$(curl --request POST \
+    PR_PAYLOAD=$(jq -n --arg head "$branchName" --arg base "$branch" --arg title "$prTitle" --arg body "$prBody" \
+                    '{head: $head, base: $base, title: $title, body: $body}')
+    PR_RESPONSE=$(curl --silent --request POST \
                         --header "Authorization: token ${GITHUB_TOKEN}" \
                         --header "Content-Type: application/json" \
-                        --data '{
-                            "head": "'"$branchName"'",
-                            "base": "'"$branch"'",
-                            "title": "'"$prTitle"'",
-                            "body": "'"$prBody"'"
-                        }' \
+                        --data "$PR_PAYLOAD" \
                         "https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls")
 
     PR_HTML_URL=$(echo "$PR_RESPONSE" | jq -r '.html_url')

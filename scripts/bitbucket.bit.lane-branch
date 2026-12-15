@@ -54,9 +54,9 @@ if [ -z "$BRANCH_NAME" ]; then
 fi
 
 # Bit commands
-bit import -x
-bit lane import "$LANE_NAME"
-bit init --reset-lane-new
+bit import -x || exit 1
+bit lane import "$LANE_NAME" || exit 1
+bit init --reset-lane-new || exit 1
 
 # Set git configuration
 git config --global --add safe.directory /opt/atlassian/pipelines/agent/build
@@ -66,5 +66,5 @@ git config --global user.email "${GIT_USER_EMAIL}"
 # Git operations
 git checkout -b "$BRANCH_NAME"
 git add .
-git commit -m "Committing the latest updates from lane: ${LANE_NAME} to the Git branch (automated) [skip-ci]"
-git push origin "$BRANCH_NAME" -f
+git commit -m "Committing the latest updates from lane: ${LANE_NAME} to the Git branch (automated) [skip ci]"
+git push origin "$BRANCH_NAME" -f || exit 1

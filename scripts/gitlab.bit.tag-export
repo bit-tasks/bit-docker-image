@@ -56,12 +56,14 @@ if [[ -n "$MR_ID" ]]; then
     MR_TITLE=$(echo "$MR_DETAILS" | jq -r '.title')
     MR_LABELS=$(echo "$MR_DETAILS" | jq -r '.labels[]')
 
-    for label in $MR_LABELS; do
-      if [[ " ${keywords[*]} " == *"$label"* ]]; then
-          version="$label"
-          break
-      fi
-    done
+    while IFS= read -r label; do
+      for keyword in "${keywords[@]}"; do
+        if [[ "$label" == "$keyword" ]]; then
+          version="$keyword"
+          break 2
+        fi
+      done
+    done <<< "$MR_LABELS"
 
     if [[ "$version" == "Unknown" ]]; then
       for keyword in "${keywords[@]}"; do
@@ -86,17 +88,17 @@ fi
 # Display the determined version
 echo "Determined Version: $version"
 
-command="bit tag -m 'CI' --build"
+tagArgs=(tag -m "CI" --build)
 
 if [[ "$version" != "Unknown" ]]; then
-  command+=" --$version"
+  tagArgs+=("--$version")
 fi
 
 if [[ " $@ " == *"--persist"* ]]; then
-    command+=" --persist"
+    tagArgs+=(--persist)
 fi
 
 # Run the Bit command
-echo "Executing: $command"
-$command
-bit export
+echo "Executing: bit ${tagArgs[*]}"
+bit "${tagArgs[@]}" || exit 1
+bit export || exit 1

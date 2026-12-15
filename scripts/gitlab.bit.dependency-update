@@ -104,22 +104,25 @@ echo "Version Update Policy: ${versionUpdatePolicy:-"not provided"}"
 IFS=',' read -ra allowArray <<< "$allow"
 
 if contains "all" "${allowArray[@]}" || contains "workspace-components" "${allowArray[@]}"; then
-    bit checkout head --all "${componentPatterns}"
     echo "Updating workspace-components"
+    checkoutArgs=(checkout head --all)
+    [[ -n "$componentPatterns" ]] && checkoutArgs+=("$componentPatterns")
+    bit "${checkoutArgs[@]}" || exit 1
 fi
 
 if contains "all" "${allowArray[@]}" || contains "envs" "${allowArray[@]}"; then
-    bit envs update "${envPatterns}"
     echo "Updating env-components"
+    envsArgs=(envs update)
+    [[ -n "$envPatterns" ]] && envsArgs+=("$envPatterns")
+    bit "${envsArgs[@]}" || exit 1
 fi
 
 if contains "all" "${allowArray[@]}" || contains "external-dependencies" "${allowArray[@]}"; then
-    semverOption=""
-    if [[ -n "$versionUpdatePolicy" ]]; then
-        semverOption="--${versionUpdatePolicy}"
-    fi
-    bit update -y ${semverOption} "${packagePatterns}"
     echo "Updating external dependencies"
+    updateArgs=(update -y)
+    [[ -n "$versionUpdatePolicy" ]] && updateArgs+=("--${versionUpdatePolicy}")
+    [[ -n "$packagePatterns" ]] && updateArgs+=("$packagePatterns")
+    bit "${updateArgs[@]}" || exit 1
 fi
 
 # Check git status
@@ -132,24 +135,34 @@ if [ -n "$statusOutput" ]; then
     git config --global user.name "${GIT_USER_NAME}"
     git config --global user.email "${GIT_USER_EMAIL}"
    
-    git checkout -b "${branchName}"
+    git checkout -b "${branchName}" || exit 1
     git add .
-    git commit -m "${commitMessage}"
+    git commit -m "${commitMessage}" || exit 1
 
     REPO_URL="https://gitlab-ci-token:${GITLAB_TOKEN}@gitlab.com/${CI_PROJECT_PATH}.git"
-    git push "${REPO_URL}" "${branchName}" --force
+    git push "${REPO_URL}" "${branchName}" --force || exit 1
+
+    # If a merge request is already open for this branch, the force-push above updated it
+    EXISTING_MR_URL=$(curl --silent --get \
+                        --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+                        --data-urlencode "state=opened" \
+                        --data-urlencode "source_branch=${branchName}" \
+                        --data-urlencode "target_branch=${branch}" \
+                        "https://gitlab.com/api/v4/projects/$CI_PROJECT_ID/merge_requests" \
+                        | jq -r 'if type == "array" and length > 0 then .[0].web_url else empty end')
+    if [[ -n "$EXISTING_MR_URL" ]]; then
+        echo "Merge request already open, updated it: $EXISTING_MR_URL"
+        exit 0
+    fi
 
     # Create a merge request using GitLab API with curl
-    MR_RESPONSE=$(curl --request POST \
+    MR_PAYLOAD=$(jq -n --arg id "$CI_PROJECT_ID" --arg source "$branchName" --arg target "$branch" \
+                    --arg title "$mrTitle" --arg description "$mrBody" \
+                    '{id: $id, source_branch: $source, target_branch: $target, title: $title, description: $description}')
+    MR_RESPONSE=$(curl --silent --request POST \
                         --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
                         --header "Content-Type: application/json" \
-                        --data '{
-                            "id": "'"$CI_PROJECT_ID"'",
-                            "source_branch": "'"$branchName"'",
-                            "target_branch": "'"$branch"'",
-                            "title": "'"$mrTitle"'",
-                            "description": "'"$mrBody"'"
-                        }' \
+                        --data "$MR_PAYLOAD" \
                         "https://gitlab.com/api/v4/projects/$CI_PROJECT_ID/merge_requests")
 
     MR_WEB_URL=$(echo "$MR_RESPONSE" | jq -r '.web_url')
