@@ -20,6 +20,11 @@ jobs:
             bash -n "$f"
           done
 
+      - name: ShellCheck (errors only)
+        run: |
+          shellcheck --version | head -n 2
+          shellcheck --severity=error scripts/* tests/*.sh
+
       - name: Verify defaultScope extraction on test-ws
         run: |
           scope=$(sed -n 's/.*"defaultScope"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' test-ws/workspace.jsonc | head -n 1)
@@ -74,6 +79,13 @@ jobs:
             echo "Extracted defaultScope: $scope"
             test "$scope" = "org.scope-name"
           '
+
+      # Runs the scripts installed in the image (not the checkout) with the image's own
+      # bash, jq, coreutils/busybox, so distro-specific incompatibilities show up here.
+      - name: Test script behaviour inside the image
+        run: |
+          docker run --rm -v "$PWD/tests:/tests:ro" bit-pr-test:${{ matrix.name }} \
+            bash /tests/scripts.test.sh /home/bituser
 
       - name: Integration test with test-ws
         if: ${{ matrix.run_workspace_test }}

@@ -40,7 +40,7 @@ echo "ORG=$ORG" > /tmp/ws.env
 echo "SCOPE=$SCOPE" >> /tmp/ws.env
 
 # Check if --skip-install is passed as an argument
-if [[ " $@ " == *"--skip-install"* ]]; then
+if [[ " $* " == *"--skip-install"* ]]; then
     echo "Skipping bit install"
 else
     # Check if DEBUG is set and append --log to bit install if it is

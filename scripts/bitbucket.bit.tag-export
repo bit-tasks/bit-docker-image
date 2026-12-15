@@ -81,7 +81,7 @@ if [[ "$version" != "Unknown" ]]; then
   tagArgs+=("--$version")
 fi
 
-if [[ " $@ " == *"--persist"* ]]; then
+if [[ " $* " == *"--persist"* ]]; then
     tagArgs+=(--persist)
 fi
 

@@ -25,7 +25,7 @@ fi
 
 laneName="pr-${PR_NUMBER}"
 
-if [[ "$@" == *"--archive"* ]]; then
+if [[ "$*" == *"--archive"* ]]; then
     curl -X POST "https://api.v2.bit.cloud/graphql" \
          -H "Content-Type: application/json" \
          -H "Authorization: Bearer ${BIT_TOKEN:-$BIT_CONFIG_USER_TOKEN}" \
