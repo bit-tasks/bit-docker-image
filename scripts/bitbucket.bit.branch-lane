@@ -30,8 +30,8 @@ if [ "$newComponentsCount" -gt 0 ] || [ "$modifiedComponentsCount" -gt 0 ]; then
     echo "https://bit.cloud/${ORG}/${SCOPE}/~lane/${laneName}"
     bit lane remove "${ORG}.${SCOPE}/${laneName}" --remote --silent --force &> /dev/null || echo "Warning: Failed to remove the lane."
 
-    bit status --strict
-    bit lane create "${laneName}"
-    bit snap -m "CI" --build
-    bit export
+    bit status --strict || exit 1
+    bit lane create "${laneName}" || exit 1
+    bit snap -m "CI" --build || exit 1
+    bit export || exit 1
 fi

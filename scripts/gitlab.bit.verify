@@ -22,8 +22,8 @@ else
     bit status --strict || exit 1
 fi
 
-# Check if --skip-ci is passed as an argument
-if [[ " $@ " == *"--skip-build"* ]]; then
+# Check if --skip-build is passed as an argument
+if [[ " $* " == *"--skip-build"* ]]; then
     echo "Skipping bit build"
 else
     bit build || exit 1

@@ -30,10 +30,10 @@ if [ -n "$LAST_MERGED_MR_IID" ]; then
     echo "The last merged MR ID resulting in this push is: $LAST_MERGED_MR_IID"
     laneName="mr-$LAST_MERGED_MR_IID"
 
-    if [[ "$@" == *"--archive"* ]]; then
+    if [[ "$*" == *"--archive"* ]]; then
         curl -X POST "https://api.v2.bit.cloud/graphql" \
              -H "Content-Type: application/json" \
-             -H "Authorization: Bearer $BIT_TOKEN" \
+             -H "Authorization: Bearer ${BIT_TOKEN:-$BIT_CONFIG_USER_TOKEN}" \
              -d '{"query": "mutation DELETE_LANE($id: String!) { deleteLane(id: $id) }", "variables": {"id": "'"${ORG}.${SCOPE}/${laneName}"'"}}'
     else
         bit lane remove "${ORG}.${SCOPE}/${laneName}" --remote --silent --force &> /dev/null || echo "Warning: Failed to remove the lane."

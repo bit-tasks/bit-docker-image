@@ -74,18 +74,18 @@ fi
 # Display the determined version
 echo "Determined Version: $version"
 
-# Construct the Bit command
-command="bit tag -m 'CI' --build"
+# Construct the Bit command arguments
+tagArgs=(tag -m "CI" --build)
 
 if [[ "$version" != "Unknown" ]]; then
-  command+=" --$version"
+  tagArgs+=("--$version")
 fi
 
-if [[ " $@ " == *"--persist"* ]]; then
-    command+=" --persist"
+if [[ " $* " == *"--persist"* ]]; then
+    tagArgs+=(--persist)
 fi
 
 # Run the Bit command
-echo "Executing: $command"
-$command
-bit export
+echo "Executing: bit ${tagArgs[*]}"
+bit "${tagArgs[@]}" || exit 1
+bit export || exit 1

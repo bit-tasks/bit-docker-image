@@ -21,19 +21,25 @@ git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@gitlab.com/${CI_PROJEC
 
 git add .bitmap pnpm-lock.yaml
 
+# Nothing to commit (e.g. no component or dependency changed): exit successfully
+if git diff --cached --quiet; then
+    echo "No changes in .bitmap or pnpm-lock.yaml, nothing to commit"
+    exit 0
+fi
+
 # Default commit message
 commitMessage="update .bitmap and pnpm-lock.yaml with new component and dependency versions (automated)"
 
 # Check if --skip-ci is passed as an argument
-if [[ "$@" == *"--skip-ci"* ]]; then
+if [[ "$*" == *"--skip-ci"* ]]; then
     commitMessage+=" [skip ci]"
 fi
 
-git commit -m "$commitMessage"
+git commit -m "$commitMessage" || exit 1
 
 # Check if --skip-push is passed as an argument
-if [[ "$@" == *"--skip-push"* ]]; then
+if [[ "$*" == *"--skip-push"* ]]; then
     echo "Skipping git push"
 else
-    git push origin HEAD:$CI_COMMIT_REF_NAME
+    git push origin HEAD:$CI_COMMIT_REF_NAME || exit 1
 fi

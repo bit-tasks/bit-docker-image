@@ -40,7 +40,7 @@ echo "ORG=$ORG" >> $GITHUB_ENV
 echo "SCOPE=$SCOPE" >> $GITHUB_ENV
 
 # Check if --skip-install is passed as an argument
-if [[ " $@ " == *"--skip-install"* ]]; then
+if [[ " $* " == *"--skip-install"* ]]; then
     echo "Skipping bit install"
 else
     bit install

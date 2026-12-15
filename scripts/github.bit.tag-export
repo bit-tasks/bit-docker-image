@@ -40,12 +40,14 @@ fi
 keywords=("patch" "major" "minor" "pre-release")
 version="Unknown"
 
-for label in $PR_LABELS; do
-    if [[ " ${keywords[*]} " == *"$label"* ]]; then
-        version="$label"
-        break
-    fi
-done
+while IFS= read -r label; do
+    for keyword in "${keywords[@]}"; do
+        if [[ "$label" == "$keyword" ]]; then
+            version="$keyword"
+            break 2
+        fi
+    done
+done <<< "$PR_LABELS"
 
 if [[ "$version" == "Unknown" ]]; then
     for keyword in "${keywords[@]}"; do
@@ -68,16 +70,16 @@ fi
 
 echo "Determined Version: $version"
 
-command="bit tag -m 'CI' --build"
+tagArgs=(tag -m "CI" --build)
 
 if [[ "$version" != "Unknown" ]]; then
-    command+=" --$version"
+    tagArgs+=("--$version")
 fi
 
-if [[ " $@ " == *"--persist"* ]]; then
-    command+=" --persist"
+if [[ " $* " == *"--persist"* ]]; then
+    tagArgs+=(--persist)
 fi
 
-echo "Executing: $command"
-$command
-bit export
+echo "Executing: bit ${tagArgs[*]}"
+bit "${tagArgs[@]}" || exit 1
+bit export || exit 1
