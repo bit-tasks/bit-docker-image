@@ -1,0 +1,196 @@
+# Reusable multi-arch image build.
+#
+# Each platform is built natively on its own runner (no QEMU emulation) and pushed by
+# digest, then a merge job assembles the multi-arch manifest and applies the tags.
+# The release-*.yaml workflows call this with their Dockerfile, tags and build args.
+name: Build multi-arch image
+
+on:
+  workflow_call:
+    inputs:
+      dockerfile:
+        description: Dockerfile to build
+        type: string
+        default: Dockerfile
+      tags:
+        description: >-
+          Newline-separated image tags. "{version}" is replaced with the Bit version.
+          All tags must belong to the same image repository.
+        type: string
+        required: true
+      nightly:
+        description: Resolve and install the nightly Bit release instead of stable
+        type: boolean
+        default: false
+      build-args:
+        description: Extra newline-separated build args (NIGHTLY is set from the nightly input)
+        type: string
+        default: ""
+      registry:
+        description: Registry to log in to (docker.io or ghcr.io)
+        type: string
+        default: docker.io
+    secrets:
+      DOCKER_USERNAME:
+        required: false
+      DOCKER_PASSWORD:
+        required: false
+
+jobs:
+  prepare:
+    name: Resolve version and tags
+    runs-on: ubuntu-26.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      image: ${{ steps.tags.outputs.image }}
+      tags: ${{ steps.tags.outputs.tags }}
+    steps:
+      - name: Install Bit and get version
+        id: version
+        env:
+          NIGHTLY: ${{ inputs.nightly }}
+        run: |
+          npm install -g @teambit/bvm
+          if [ "$NIGHTLY" = "true" ]; then
+            SHELL=bash npx @teambit/bvm config set RELEASE_TYPE nightly
+          fi
+          SHELL=bash npx @teambit/bvm install
+          export PATH=$HOME/bin:$PATH
+          version=$(bit -v)
+          echo "Bit version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve tags
+        id: tags
+        env:
+          TAGS: ${{ inputs.tags }}
+          BIT_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          image=""
+          resolved=""
+          while IFS= read -r tag; do
+            tag="${tag//[[:space:]]/}"
+            [ -z "$tag" ] && continue
+            tag="${tag//\{version\}/$BIT_VERSION}"
+            repo="${tag%:*}"
+            if [ -z "$image" ]; then
+              image="$repo"
+            elif [ "$repo" != "$image" ]; then
+              echo "::error::All tags must use one image repository ($image vs $repo)"
+              exit 1
+            fi
+            resolved+="$tag"$'\n'
+          done <<< "$TAGS"
+          if [ -z "$image" ]; then
+            echo "::error::No tags given"
+            exit 1
+          fi
+          printf 'Image: %s\nTags:\n%s' "$image" "$resolved"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          {
+            echo "tags<<__TAGS__"
+            printf '%s' "$resolved"
+            echo "__TAGS__"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-26.04
+          - platform: linux/arm64
+            runner: ubuntu-26.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ inputs.registry }}
+          username: ${{ inputs.registry == 'ghcr.io' && github.actor || secrets.DOCKER_USERNAME }}
+          password: ${{ inputs.registry == 'ghcr.io' && github.token || secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            NIGHTLY=${{ inputs.nightly }}
+            ${{ inputs.build-args }}
+          outputs: type=image,name=${{ needs.prepare.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+          echo "PLATFORM_PAIR=${PLATFORM//\//-}" >> "$GITHUB_ENV"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@v7
+        with:
+          name: digests-${{ env.PLATFORM_PAIR }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: Publish multi-arch tags
+    needs: [prepare, build]
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Download digests
+        uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ inputs.registry }}
+          username: ${{ inputs.registry == 'ghcr.io' && github.actor || secrets.DOCKER_USERNAME }}
+          password: ${{ inputs.registry == 'ghcr.io' && github.token || secrets.DOCKER_PASSWORD }}
+
+      - name: Create manifest list and push tags
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          TAGS: ${{ needs.prepare.outputs.tags }}
+        run: |
+          tagArgs=()
+          while IFS= read -r tag; do
+            [ -n "$tag" ] && tagArgs+=(-t "$tag")
+          done <<< "$TAGS"
+          sources=()
+          for digest in *; do
+            sources+=("$IMAGE@sha256:$digest")
+          done
+          if [ "${#sources[@]}" -ne 2 ]; then
+            echo "::error::Expected 2 platform digests, found ${#sources[@]}"
+            exit 1
+          fi
+          docker buildx imagetools create "${tagArgs[@]}" "${sources[@]}"
+
+      - name: Inspect published image
+        env:
+          TAGS: ${{ needs.prepare.outputs.tags }}
+        run: docker buildx imagetools inspect "$(head -n 1 <<< "$TAGS")"

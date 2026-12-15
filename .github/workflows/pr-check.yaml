@@ -36,19 +36,35 @@ jobs:
 
   build-and-smoke-test:
     name: Build & test (${{ matrix.name }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: standard
             file: Dockerfile
+            runner: ubuntu-latest
             run_workspace_test: true
           - name: alpine
             file: Dockerfile.alpine
+            runner: ubuntu-latest
             run_workspace_test: false
           - name: server
             file: Dockerfile.server
+            runner: ubuntu-latest
+            run_workspace_test: false
+          # arm64 images are built natively on ARM runners, like the release workflows
+          - name: standard-arm64
+            file: Dockerfile
+            runner: ubuntu-26.04-arm
+            run_workspace_test: true
+          - name: alpine-arm64
+            file: Dockerfile.alpine
+            runner: ubuntu-26.04-arm
+            run_workspace_test: false
+          - name: server-arm64
+            file: Dockerfile.server
+            runner: ubuntu-26.04-arm
             run_workspace_test: false
 
     steps:
